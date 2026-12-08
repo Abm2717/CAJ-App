@@ -6,19 +6,18 @@ import java.util.UUID;
 import com.caj_app.retiros.dominio.puerto.Dispensador;
 import com.caj_app.retiros.dominio.puerto.ResultadoDispensacion;
 
-/** Dispensador de mentira. Sus operaciones aún no están implementadas. */
+/** Dispensador de mentira: siempre entrega el efectivo completo. */
 public class DispensadorSimulado implements Dispensador {
 
 	/**
-	 * Aún no está implementado.
+	 * Simula la entrega del efectivo.
 	 *
 	 * @param operacionId identificador de la operación
 	 * @param monto efectivo a entregar
-	 * @return nunca devuelve
-	 * @throws UnsupportedOperationException siempre
+	 * @return siempre {@link ResultadoDispensacion#EXITO}
 	 */
 	@Override
 	public ResultadoDispensacion dispensar(UUID operacionId, BigDecimal monto) {
-		throw new UnsupportedOperationException("pendiente: persistencia");
+		return ResultadoDispensacion.EXITO;
 	}
 }
