@@ -53,6 +53,28 @@ class EjecutarRetiroTest {
 		verifyNoInteractions(operacionesCuenta, efectivoCajero, dispensador);
 	}
 
+	@Test
+	void unRetiroQuePasaDelLimiteDiarioSeRechazaYQuedaEnLaBitacora() {
+		UUID cuentaId = UUID.randomUUID();
+		ConsultaCuentas consultaCuentas = id -> new ResumenCuenta(id, true, new BigDecimal("100000.00"),
+				new BigDecimal("8200.00"));
+		EjecutarRetiro ejecutarRetiro = new EjecutarRetiro(consultaCuentas, operacionesCuenta, efectivoCajero,
+				bitacora, dispensador);
+
+		assertThatExceptionOfType(RetiroRechazado.class)
+				.isThrownBy(() -> ejecutarRetiro.ejecutar(new SolicitudRetiro(cuentaId, new BigDecimal("1000"))))
+				.satisfies(rechazo -> assertThat(rechazo.getMotivo()).isEqualTo(MotivoRechazo.LIMITE_DIARIO));
+
+		assertThat(bitacora.eventos).singleElement().satisfies(evento -> {
+			assertThat(evento.tipo()).isEqualTo(TipoEvento.INTENTO_RECHAZADO);
+			assertThat(evento.resultado()).isEqualTo(Resultado.RECHAZADO);
+			assertThat(evento.motivo()).isEqualTo("LIMITE_DIARIO");
+			assertThat(evento.monto()).isEqualByComparingTo("1000");
+			assertThat(evento.cuentaId()).isEqualTo(cuentaId);
+		});
+		verifyNoInteractions(operacionesCuenta, efectivoCajero, dispensador);
+	}
+
 	private static class BitacoraEnMemoria implements Bitacora {
 
 		private final List<EventoBitacora> eventos = new ArrayList<>();

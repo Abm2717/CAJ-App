@@ -11,7 +11,11 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
@@ -31,6 +35,12 @@ public class CuentaEntidad {
 
 	@Column(name = "cliente_id", nullable = false, updatable = false)
 	private UUID clienteId;
+
+	// Solo declara la llave foránea del plan; para leer y escribir se usa clienteId.
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "cliente_id", insertable = false, updatable = false,
+			foreignKey = @ForeignKey(name = "fk_cuenta_cliente"))
+	private ClienteEntidad cliente;
 
 	@Column(name = "numero", length = 20, nullable = false, updatable = false)
 	private String numero;

@@ -13,11 +13,24 @@ public class ComisionFijaConIva implements PoliticaComision {
 	private final BigDecimal comisionBase;
 	private final BigDecimal tasaIva;
 
+	/**
+	 * Crea la política de comisión.
+	 *
+	 * @param comisionBase importe fijo de la comisión, sin IVA
+	 * @param tasaIva tasa de IVA como fracción, por ejemplo {@code 0.16}
+	 */
 	public ComisionFijaConIva(BigDecimal comisionBase, BigDecimal tasaIva) {
 		this.comisionBase = comisionBase;
 		this.tasaIva = tasaIva;
 	}
 
+	/**
+	 * Calcula la comisión. La base y el IVA quedan con dos decimales; si sobran decimales
+	 * se redondea hacia arriba.
+	 *
+	 * @param montoRetirado monto del retiro; no influye en el resultado
+	 * @return el desglose de la comisión
+	 */
 	@Override
 	public Comision calcular(BigDecimal montoRetirado) {
 		BigDecimal base = aEscalaMonetaria(comisionBase);
