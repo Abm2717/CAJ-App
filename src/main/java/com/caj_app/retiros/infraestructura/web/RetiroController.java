@@ -44,8 +44,10 @@ public class RetiroController {
 	 * Atiende {@code POST /api/retiros}: solicita un retiro de efectivo.
 	 * Si el retiro se completa responde {@code 201 Created}.
 	 * <p>
-	 * Por ahora solo está implementada la validación de las reglas: una solicitud que las
-	 * cumple termina en {@link UnsupportedOperationException}.
+	 * Las operaciones reales de cuentas, cajero y dispensador aún no están implementadas, así
+	 * que en la aplicación una solicitud que cumple las reglas termina en
+	 * {@link UnsupportedOperationException}. {@link ManejadorErrores} todavía no traduce
+	 * {@link com.caj_app.retiros.dominio.RetiroNoEntregado}.
 	 *
 	 * @param solicitud cuenta y monto a retirar, leídos del cuerpo de la petición
 	 * @return el recibo del retiro
@@ -53,7 +55,11 @@ public class RetiroController {
 	 *         {@link ManejadorErrores} la convierte en una respuesta {@code 422}
 	 * @throws com.caj_app.cuentas.api.CuentaNoEncontrada si la cuenta no existe;
 	 *         {@link ManejadorErrores} la convierte en una respuesta {@code 404}
-	 * @throws UnsupportedOperationException si la solicitud cumple todas las reglas
+	 * @throws com.caj_app.retiros.dominio.RetiroNoEntregado si el dispensador falla y el cargo
+	 *         se revierte
+	 * @throws IllegalStateException si la entrega es parcial o el dispensador no responde
+	 * @throws UnsupportedOperationException mientras falte la persistencia, si la solicitud
+	 *         cumple todas las reglas
 	 */
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)

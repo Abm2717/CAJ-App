@@ -2,6 +2,7 @@ package com.caj_app.cuentas.infraestructura.persistencia;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.caj_app.cuentas.dominio.TipoMovimiento;
@@ -26,5 +27,14 @@ public interface MovimientoCuentaJpaRepositorio extends JpaRepository<Movimiento
 			select coalesce(sum(m.monto), 0) from MovimientoCuentaEntidad m
 			where m.cuentaId = :cuentaId and m.tipo = :tipo and m.fechaContable = :fecha""")
 	BigDecimal sumarMontos(UUID cuentaId, TipoMovimiento tipo, LocalDate fecha);
+
+	/**
+	 * Busca el movimiento de una operación con un tipo dado.
+	 *
+	 * @param operacionId identificador de la operación
+	 * @param tipo tipo de movimiento
+	 * @return el movimiento, si existe
+	 */
+	Optional<MovimientoCuentaEntidad> findByOperacionIdAndTipo(UUID operacionId, TipoMovimiento tipo);
 
 }

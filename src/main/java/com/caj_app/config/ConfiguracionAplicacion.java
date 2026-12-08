@@ -14,13 +14,19 @@ import com.caj_app.cajero.efectivo.aplicacion.ServicioEfectivo;
 import com.caj_app.cuentas.api.ConsultaCuentas;
 import com.caj_app.cuentas.api.OperacionesCuenta;
 import com.caj_app.cuentas.aplicacion.ServicioCuentas;
+import com.caj_app.cajero.efectivo.infraestructura.CajeroJpaRepositorio;
+import com.caj_app.cajero.efectivo.infraestructura.InventarioBilleteJpaRepositorio;
+import com.caj_app.cajero.efectivo.infraestructura.ReservaEfectivoJpaRepositorio;
+import com.caj_app.cuentas.infraestructura.persistencia.ClienteJpaRepositorio;
 import com.caj_app.cuentas.infraestructura.persistencia.CuentaJpaRepositorio;
 import com.caj_app.cuentas.infraestructura.persistencia.MovimientoCuentaJpaRepositorio;
 import com.caj_app.retiros.aplicacion.ConsultarMontos;
 import com.caj_app.retiros.aplicacion.EjecutarRetiro;
 import com.caj_app.retiros.aplicacion.PrevisualizarRetiro;
 import com.caj_app.retiros.dominio.puerto.Dispensador;
+import com.caj_app.retiros.dominio.puerto.GeneradorFolio;
 import com.caj_app.retiros.infraestructura.dispensador.DispensadorSimulado;
+import com.caj_app.retiros.infraestructura.persistencia.GeneradorFolioSecuencial;
 
 /**
  * Une las clases de los módulos, que no llevan anotaciones de Spring. El reloj de la
@@ -36,8 +42,8 @@ public class ConfiguracionAplicacion {
 
 	@Bean
 	ServicioCuentas servicioCuentas(CuentaJpaRepositorio cuentas, MovimientoCuentaJpaRepositorio movimientos,
-			Clock reloj) {
-		return new ServicioCuentas(cuentas, movimientos, reloj);
+			ClienteJpaRepositorio clientes, Clock reloj) {
+		return new ServicioCuentas(cuentas, movimientos, clientes, reloj);
 	}
 
 	@Bean
@@ -46,8 +52,9 @@ public class ConfiguracionAplicacion {
 	}
 
 	@Bean
-	ServicioEfectivo servicioEfectivo() {
-		return new ServicioEfectivo();
+	ServicioEfectivo servicioEfectivo(CajeroJpaRepositorio cajeros, InventarioBilleteJpaRepositorio inventario,
+			ReservaEfectivoJpaRepositorio reservas, Clock reloj) {
+		return new ServicioEfectivo(cajeros, inventario, reservas, reloj);
 	}
 
 	@Bean
@@ -56,9 +63,16 @@ public class ConfiguracionAplicacion {
 	}
 
 	@Bean
+	GeneradorFolioSecuencial generadorFolio() {
+		return new GeneradorFolioSecuencial();
+	}
+
+	@Bean
 	EjecutarRetiro ejecutarRetiro(ConsultaCuentas consultaCuentas, OperacionesCuenta operacionesCuenta,
-			EfectivoCajero efectivoCajero, Bitacora bitacora, Dispensador dispensador) {
-		return new EjecutarRetiro(consultaCuentas, operacionesCuenta, efectivoCajero, bitacora, dispensador);
+			EfectivoCajero efectivoCajero, Bitacora bitacora, Dispensador dispensador, GeneradorFolio generadorFolio,
+			Clock reloj) {
+		return new EjecutarRetiro(consultaCuentas, operacionesCuenta, efectivoCajero, bitacora, dispensador,
+				generadorFolio, reloj);
 	}
 
 	@Bean
