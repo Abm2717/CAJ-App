@@ -84,7 +84,7 @@ class PrevisualizarRetiroTest {
 
 	private static VistaPrevia previsualizar(String saldo, String retiradoHoy, String monto) {
 		ConsultaCuentas consultaCuentas = id -> new ResumenCuenta(id, true, new BigDecimal(saldo),
-				new BigDecimal(retiradoHoy));
+				new BigDecimal(retiradoHoy), null, null);
 		return new PrevisualizarRetiro(consultaCuentas).previsualizar(UUID.randomUUID(), new BigDecimal(monto));
 	}
 }

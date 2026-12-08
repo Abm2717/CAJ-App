@@ -41,7 +41,7 @@ class ConsultarMontosTest {
 
 	private static List<BigDecimal> consultar(String saldo, String retiradoHoy) {
 		ConsultaCuentas consultaCuentas = id -> new ResumenCuenta(id, true, new BigDecimal(saldo),
-				new BigDecimal(retiradoHoy));
+				new BigDecimal(retiradoHoy), null, null);
 		return new ConsultarMontos(consultaCuentas).consultar(UUID.randomUUID());
 	}
 

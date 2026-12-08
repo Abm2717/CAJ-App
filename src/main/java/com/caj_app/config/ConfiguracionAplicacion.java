@@ -20,7 +20,9 @@ import com.caj_app.retiros.aplicacion.ConsultarMontos;
 import com.caj_app.retiros.aplicacion.EjecutarRetiro;
 import com.caj_app.retiros.aplicacion.PrevisualizarRetiro;
 import com.caj_app.retiros.dominio.puerto.Dispensador;
+import com.caj_app.retiros.dominio.puerto.GeneradorFolio;
 import com.caj_app.retiros.infraestructura.dispensador.DispensadorSimulado;
+import com.caj_app.retiros.infraestructura.persistencia.GeneradorFolioPendiente;
 
 /**
  * Une las clases de los módulos, que no llevan anotaciones de Spring. El reloj de la
@@ -56,9 +58,16 @@ public class ConfiguracionAplicacion {
 	}
 
 	@Bean
+	GeneradorFolioPendiente generadorFolio() {
+		return new GeneradorFolioPendiente();
+	}
+
+	@Bean
 	EjecutarRetiro ejecutarRetiro(ConsultaCuentas consultaCuentas, OperacionesCuenta operacionesCuenta,
-			EfectivoCajero efectivoCajero, Bitacora bitacora, Dispensador dispensador) {
-		return new EjecutarRetiro(consultaCuentas, operacionesCuenta, efectivoCajero, bitacora, dispensador);
+			EfectivoCajero efectivoCajero, Bitacora bitacora, Dispensador dispensador, GeneradorFolio generadorFolio,
+			Clock reloj) {
+		return new EjecutarRetiro(consultaCuentas, operacionesCuenta, efectivoCajero, bitacora, dispensador,
+				generadorFolio, reloj);
 	}
 
 	@Bean

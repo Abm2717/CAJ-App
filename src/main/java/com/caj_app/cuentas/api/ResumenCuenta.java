@@ -10,6 +10,9 @@ import java.util.UUID;
  * @param activa {@code true} si la cuenta está activa
  * @param saldo saldo actual
  * @param retiradoHoy total retirado en el día, descontando los reversos y sin comisiones
+ * @param nombreTitular nombre del titular de la cuenta
+ * @param ultimos4 últimos cuatro dígitos del número de cuenta
  */
-public record ResumenCuenta(UUID cuentaId, boolean activa, BigDecimal saldo, BigDecimal retiradoHoy) {
+public record ResumenCuenta(UUID cuentaId, boolean activa, BigDecimal saldo, BigDecimal retiradoHoy,
+		String nombreTitular, String ultimos4) {
 }
