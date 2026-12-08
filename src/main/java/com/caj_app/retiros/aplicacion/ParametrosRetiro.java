@@ -6,6 +6,7 @@ import java.util.List;
 import com.caj_app.retiros.dominio.ComisionFijaConIva;
 import com.caj_app.retiros.dominio.PoliticaComision;
 import com.caj_app.retiros.dominio.regla.LimiteDiario;
+import com.caj_app.retiros.dominio.regla.MultiploDe200;
 import com.caj_app.retiros.dominio.regla.ReglaRetiro;
 import com.caj_app.retiros.dominio.regla.SaldoConComision;
 
@@ -19,14 +20,15 @@ public record ParametrosRetiro(PoliticaComision politicaComision, List<ReglaReti
 
 	// Valores del plan; pendiente de inyectarlos desde la configuración.
 	/**
-	 * Parámetros del plan: comisión fija de 30.00 más 16&nbsp;% de IVA, regla de saldo con
-	 * comisión y límite diario de 9000.00.
+	 * Parámetros del plan: comisión fija de 30.00 más 16&nbsp;% de IVA y, en este orden, las
+	 * reglas de múltiplo de 200, saldo con comisión y límite diario de 9000.00.
 	 *
 	 * @return los parámetros por defecto
 	 */
 	public static ParametrosRetiro porDefecto() {
 		return new ParametrosRetiro(
 				new ComisionFijaConIva(new BigDecimal("30.00"), new BigDecimal("0.16")),
-				List.of(new SaldoConComision(), new LimiteDiario(new BigDecimal("9000.00"))));
+				List.of(new MultiploDe200(), new SaldoConComision(),
+						new LimiteDiario(new BigDecimal("9000.00"))));
 	}
 }

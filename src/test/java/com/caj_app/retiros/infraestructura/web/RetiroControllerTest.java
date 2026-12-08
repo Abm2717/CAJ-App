@@ -28,6 +28,7 @@ import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import com.caj_app.cuentas.api.CuentaNoEncontrada;
 import com.caj_app.retiros.aplicacion.ConsultarMontos;
 import com.caj_app.retiros.aplicacion.EjecutarRetiro;
 import com.caj_app.retiros.aplicacion.SolicitudRetiro;
@@ -101,6 +102,30 @@ class RetiroControllerTest {
 		mockMvc.perform(get("/api/retiros/montos").param("cuentaId", cuentaId.toString()))
 				.andExpect(status().isOk())
 				.andExpect(content().json("[200, 400, 600]", JsonCompareMode.STRICT));
+	}
+
+	@Test
+	void retirarDeUnaCuentaInexistenteResponde404() throws Exception {
+		UUID cuentaId = UUID.randomUUID();
+		when(ejecutarRetiro.ejecutar(any())).thenThrow(new CuentaNoEncontrada(cuentaId));
+
+		mockMvc.perform(postRetiro(cuentaId.toString(), "1000"))
+				.andExpect(status().isNotFound())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.detail").value("Cuenta no encontrada: " + cuentaId));
+	}
+
+	@Test
+	void montosDeUnaCuentaInexistenteResponde404() throws Exception {
+		UUID cuentaId = UUID.randomUUID();
+		when(consultarMontos.consultar(cuentaId)).thenThrow(new CuentaNoEncontrada(cuentaId));
+
+		mockMvc.perform(get("/api/retiros/montos").param("cuentaId", cuentaId.toString()))
+				.andExpect(status().isNotFound())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.detail").value("Cuenta no encontrada: " + cuentaId));
 	}
 
 	private static MockHttpServletRequestBuilder postRetiro(String cuentaId, String monto) {

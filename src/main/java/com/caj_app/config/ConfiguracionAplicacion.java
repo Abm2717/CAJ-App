@@ -18,6 +18,7 @@ import com.caj_app.cuentas.infraestructura.persistencia.CuentaJpaRepositorio;
 import com.caj_app.cuentas.infraestructura.persistencia.MovimientoCuentaJpaRepositorio;
 import com.caj_app.retiros.aplicacion.ConsultarMontos;
 import com.caj_app.retiros.aplicacion.EjecutarRetiro;
+import com.caj_app.retiros.aplicacion.PrevisualizarRetiro;
 import com.caj_app.retiros.dominio.puerto.Dispensador;
 import com.caj_app.retiros.infraestructura.dispensador.DispensadorSimulado;
 
@@ -63,5 +64,10 @@ public class ConfiguracionAplicacion {
 	@Bean
 	ConsultarMontos consultarMontos(ConsultaCuentas consultaCuentas) {
 		return new ConsultarMontos(consultaCuentas);
+	}
+
+	@Bean
+	PrevisualizarRetiro previsualizarRetiro(ConsultaCuentas consultaCuentas) {
+		return new PrevisualizarRetiro(consultaCuentas);
 	}
 }

@@ -51,7 +51,8 @@ public class RetiroController {
 	 * @return el recibo del retiro
 	 * @throws com.caj_app.retiros.dominio.RetiroRechazado si el retiro no cumple una regla;
 	 *         {@link ManejadorErrores} la convierte en una respuesta {@code 422}
-	 * @throws com.caj_app.cuentas.api.CuentaNoEncontrada si la cuenta no existe
+	 * @throws com.caj_app.cuentas.api.CuentaNoEncontrada si la cuenta no existe;
+	 *         {@link ManejadorErrores} la convierte en una respuesta {@code 404}
 	 * @throws UnsupportedOperationException si la solicitud cumple todas las reglas
 	 */
 	@PostMapping
@@ -66,7 +67,8 @@ public class RetiroController {
 	 *
 	 * @param cuentaId identificador de la cuenta, recibido como parámetro de la consulta
 	 * @return los montos permitidos de menor a mayor; vacía si no se permite ninguno
-	 * @throws com.caj_app.cuentas.api.CuentaNoEncontrada si la cuenta no existe
+	 * @throws com.caj_app.cuentas.api.CuentaNoEncontrada si la cuenta no existe;
+	 *         {@link ManejadorErrores} la convierte en una respuesta {@code 404}
 	 */
 	@GetMapping("/montos")
 	public List<BigDecimal> montos(@RequestParam UUID cuentaId) {

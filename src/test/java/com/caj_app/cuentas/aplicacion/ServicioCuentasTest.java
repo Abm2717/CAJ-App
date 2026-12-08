@@ -104,9 +104,45 @@ class ServicioCuentasTest {
 	}
 
 	@Test
+	void retiradoHoyNoRestaElReversoDeUnRetiroDeOtroDia() {
+		UUID cuentaId = insertarCuenta(EstadoCuenta.ACTIVA, "6000.00");
+		insertarMovimiento(cuentaId, TipoMovimiento.CARGO_RETIRO, "1000.00", HOY);
+		// El reverso hereda la fecha contable del cargo, aunque se aplique hoy.
+		LocalDate ayer = HOY.minusDays(1);
+		UUID operacionDeAyer = insertarMovimiento(cuentaId, TipoMovimiento.CARGO_RETIRO, "600.00", ayer);
+		insertarMovimiento(cuentaId, operacionDeAyer, TipoMovimiento.ABONO_REVERSO_RETIRO, "600.00", ayer);
+
+		assertThat(servicio.consultar(cuentaId).retiradoHoy()).isEqualByComparingTo("1000");
+	}
+
+	@Test
+	void retiradoHoyNoRestaElReversoDeLaComision() {
+		UUID cuentaId = insertarCuenta(EstadoCuenta.ACTIVA, "6000.00");
+		insertarMovimiento(cuentaId, TipoMovimiento.CARGO_RETIRO, "1000.00", HOY);
+		UUID operacionRevertida = insertarMovimiento(cuentaId, TipoMovimiento.CARGO_COMISION, "34.80", HOY);
+		insertarMovimiento(cuentaId, operacionRevertida, TipoMovimiento.ABONO_REVERSO_COMISION, "34.80", HOY);
+
+		assertThat(servicio.consultar(cuentaId).retiradoHoy()).isEqualByComparingTo("1000");
+	}
+
+	@Test
+	void retiradoHoyNoRestaLosReversosDeOtraCuenta() {
+		UUID cuentaId = insertarCuenta(EstadoCuenta.ACTIVA, "6000.00");
+		insertarMovimiento(cuentaId, TipoMovimiento.CARGO_RETIRO, "1000.00", HOY);
+		UUID otraCuenta = insertarCuenta(EstadoCuenta.ACTIVA, "6000.00");
+		UUID operacionAjena = insertarMovimiento(otraCuenta, TipoMovimiento.CARGO_RETIRO, "800.00", HOY);
+		insertarMovimiento(otraCuenta, operacionAjena, TipoMovimiento.ABONO_REVERSO_RETIRO, "800.00", HOY);
+
+		assertThat(servicio.consultar(cuentaId).retiradoHoy()).isEqualByComparingTo("1000");
+	}
+
+	@Test
 	void unaCuentaInexistenteLanzaCuentaNoEncontrada() {
+		UUID cuentaId = UUID.randomUUID();
+
 		assertThatExceptionOfType(CuentaNoEncontrada.class)
-				.isThrownBy(() -> servicio.consultar(UUID.randomUUID()));
+				.isThrownBy(() -> servicio.consultar(cuentaId))
+				.withMessageContaining(cuentaId.toString());
 	}
 
 	private UUID insertarCuenta(EstadoCuenta estado, String saldo) {

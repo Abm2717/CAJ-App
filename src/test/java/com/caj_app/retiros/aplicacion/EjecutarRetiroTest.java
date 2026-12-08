@@ -75,6 +75,29 @@ class EjecutarRetiroTest {
 		verifyNoInteractions(operacionesCuenta, efectivoCajero, dispensador);
 	}
 
+	@Test
+	void unMontoQueNoEsMultiploDe200SeRechazaYQuedaEnLaBitacora() {
+		UUID cuentaId = UUID.randomUUID();
+		ConsultaCuentas consultaCuentas = id -> new ResumenCuenta(id, true, new BigDecimal("100000.00"),
+				BigDecimal.ZERO);
+		EjecutarRetiro ejecutarRetiro = new EjecutarRetiro(consultaCuentas, operacionesCuenta, efectivoCajero,
+				bitacora, dispensador);
+
+		assertThatExceptionOfType(RetiroRechazado.class)
+				.isThrownBy(() -> ejecutarRetiro.ejecutar(new SolicitudRetiro(cuentaId, new BigDecimal("300"))))
+				.satisfies(rechazo -> assertThat(rechazo.getMotivo())
+						.isEqualTo(MotivoRechazo.MONTO_NO_MULTIPLO_DE_200));
+
+		assertThat(bitacora.eventos).singleElement().satisfies(evento -> {
+			assertThat(evento.tipo()).isEqualTo(TipoEvento.INTENTO_RECHAZADO);
+			assertThat(evento.resultado()).isEqualTo(Resultado.RECHAZADO);
+			assertThat(evento.motivo()).isEqualTo("MONTO_NO_MULTIPLO_DE_200");
+			assertThat(evento.monto()).isEqualByComparingTo("300");
+			assertThat(evento.cuentaId()).isEqualTo(cuentaId);
+		});
+		verifyNoInteractions(operacionesCuenta, efectivoCajero, dispensador);
+	}
+
 	private static class BitacoraEnMemoria implements Bitacora {
 
 		private final List<EventoBitacora> eventos = new ArrayList<>();
