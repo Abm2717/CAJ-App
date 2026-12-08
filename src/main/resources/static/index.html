@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Cajero CAJ</title>
+	<style>
+		body { font-family: system-ui, sans-serif; max-width: 32rem; margin: 2rem auto; padding: 0 1rem; }
+		label { display: block; margin-top: 0.75rem; }
+		input { width: 100%; box-sizing: border-box; padding: 0.4rem; }
+		button { margin-top: 0.75rem; padding: 0.4rem 0.9rem; }
+		.error { color: #b00020; }
+		#recibo { border: 1px dashed #555; padding: 0 1rem; margin-top: 1rem; }
+		dt { font-weight: bold; }
+		dd { margin: 0 0 0.5rem; }
+	</style>
+</head>
+<body>
+	<h1>Cajero CAJ</h1>
+
+	<label for="cuentaId">Identificador de la cuenta (UUID)</label>
+	<input id="cuentaId" form="formulario-retiro" required autocomplete="off">
+
+	<h2>Montos disponibles</h2>
+	<button id="ver-montos" type="button">Consultar montos</button>
+	<p id="mensaje-montos" role="status"></p>
+	<ul id="montos"></ul>
+
+	<h2>Retirar efectivo</h2>
+	<form id="formulario-retiro">
+		<label for="monto">Monto</label>
+		<input id="monto" type="number" step="any" required>
+		<button id="retirar" type="submit">Retirar</button>
+	</form>
+	<p id="mensaje-retiro" role="status"></p>
+	<section id="recibo" hidden>
+		<h3>Recibo</h3>
+		<dl id="datos-recibo"></dl>
+	</section>
+
+	<script>
+		const MOTIVOS = {
+			SALDO_INSUFICIENTE: 'El saldo no alcanza para el monto más la comisión.',
+			LIMITE_DIARIO: 'El retiro supera el límite diario.',
+			MONTO_NO_MULTIPLO_DE_200: 'El monto debe ser múltiplo de 200.'
+		};
+		const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+
+		const elemento = id => document.getElementById(id);
+		const cuentaId = elemento('cuentaId');
+
+		function mostrarMensaje(id, texto, esError) {
+			const parrafo = elemento(id);
+			parrafo.textContent = texto;
+			parrafo.className = esError ? 'error' : '';
+		}
+
+		// El cuerpo puede venir vacío o no ser JSON; en ese caso se devuelve un objeto vacío.
+		async function leerCuerpo(respuesta) {
+			try {
+				return await respuesta.json();
+			} catch {
+				return {};
+			}
+		}
+
+		function mensajeDeError(estado, cuerpo) {
+			switch (estado) {
+				case 422:
+					return 'Retiro rechazado: ' + (MOTIVOS[cuerpo.motivo] || cuerpo.motivo || 'sin motivo indicado.');
+				case 404:
+					return 'No se encontró la cuenta. Revisa el identificador.';
+				case 400:
+					return 'Datos no válidos. ' + (cuerpo.detail || 'Revisa el identificador de la cuenta y el monto.');
+				default:
+					return 'El servidor no pudo atender la solicitud (error ' + estado + ').';
+			}
+		}
+
+		elemento('ver-montos').addEventListener('click', async () => {
+			elemento('montos').replaceChildren();
+			if (!cuentaId.reportValidity()) {
+				return;
+			}
+			mostrarMensaje('mensaje-montos', 'Consultando…');
+			try {
+				const parametros = new URLSearchParams({ cuentaId: cuentaId.value.trim() });
+				const respuesta = await fetch('/api/retiros/montos?' + parametros);
+				const cuerpo = await leerCuerpo(respuesta);
+				if (!respuesta.ok) {
+					mostrarMensaje('mensaje-montos', mensajeDeError(respuesta.status, cuerpo), true);
+					return;
+				}
+				elemento('montos').replaceChildren(...cuerpo.map(monto => {
+					const item = document.createElement('li');
+					item.textContent = pesos.format(monto);
+					return item;
+				}));
+				mostrarMensaje('mensaje-montos', cuerpo.length ? '' : 'No hay montos disponibles para esta cuenta.');
+			} catch {
+				mostrarMensaje('mensaje-montos', 'No se pudo conectar con el servidor.', true);
+			}
+		});
+
+		function mostrarRecibo(recibo) {
+			const filas = [
+				['Folio', recibo.folio],
+				['Titular', recibo.nombreTitular],
+				['Cuenta', recibo.cuentaEnmascarada],
+				['Monto retirado', pesos.format(recibo.montoRetirado)],
+				['Comisión cobrada', pesos.format(recibo.comisionCobrada)],
+				['Emitido', new Date(recibo.emitidoEn).toLocaleString('es-MX')],
+				['Retiro', recibo.retiroId]
+			];
+			elemento('datos-recibo').replaceChildren(...filas.flatMap(([nombre, valor]) => {
+				const termino = document.createElement('dt');
+				termino.textContent = nombre;
+				const dato = document.createElement('dd');
+				dato.textContent = valor;
+				return [termino, dato];
+			}));
+			elemento('recibo').hidden = false;
+		}
+
+		elemento('formulario-retiro').addEventListener('submit', async evento => {
+			evento.preventDefault();
+			elemento('recibo').hidden = true;
+			elemento('retirar').disabled = true; // evita enviar dos veces el mismo retiro
+			mostrarMensaje('mensaje-retiro', 'Procesando…');
+			try {
+				const respuesta = await fetch('/api/retiros', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ cuentaId: cuentaId.value.trim(), monto: Number(elemento('monto').value) })
+				});
+				const cuerpo = await leerCuerpo(respuesta);
+				if (respuesta.status === 201) {
+					mostrarMensaje('mensaje-retiro', 'Retiro realizado.');
+					mostrarRecibo(cuerpo);
+					// Los montos consultados antes del retiro ya no son válidos.
+					elemento('montos').replaceChildren();
+					mostrarMensaje('mensaje-montos', '');
+				} else {
+					mostrarMensaje('mensaje-retiro', mensajeDeError(respuesta.status, cuerpo), true);
+				}
+			} catch {
+				mostrarMensaje('mensaje-retiro', 'No se pudo conectar con el servidor.', true);
+			} finally {
+				elemento('retirar').disabled = false;
+			}
+		});
+	</script>
+</body>
+</html>
